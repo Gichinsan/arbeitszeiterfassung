@@ -16,6 +16,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 @RestController
@@ -53,28 +54,21 @@ public class ReportController implements Serializable {
         return service.findByMonthOrderByDate(month, year);
     }
 
+    LocalDate today() {
+        return LocalDate.now();
+    }
+
+    private YearMonth reportMonth(int monthsAgo) {
+        return YearMonth.from(today()).minusMonths(monthsAgo);
+    }
+
     public String getMonthByName(String value) {
-        LocalDate date = LocalDate.now();
-        int year = date.getYear();
-        int iMonth = date.getMonthValue() - Integer.parseInt(value);
-        if (iMonth < 1) {
-            year = year - 1;
-            iMonth = 13 - Integer.parseInt(value);
-        }
-        LocalDate prevMonth = LocalDate.of(year, iMonth, date.getDayOfMonth());
-        return prevMonth.getMonth().name();
+        return reportMonth(Integer.parseInt(value)).getMonth().name();
     }
 
     public List<Workhours> getWorkinghoursByMonthValue(String value) {
-        LocalDate date = LocalDate.now();
-        int year = date.getYear();
-        int iMonth = date.getMonthValue() - Integer.parseInt(value);
-        if (iMonth < 1) {
-            year = year - 1;
-            iMonth = 13 - Integer.parseInt(value);
-        }
-        LocalDate prevMonth = LocalDate.of(year, iMonth, date.getDayOfMonth());
-        return service.findByMonthOrderByDate(prevMonth.getMonth().getValue(), year);
+        YearMonth target = reportMonth(Integer.parseInt(value));
+        return service.findByMonthOrderByDate(target.getMonthValue(), target.getYear());
     }
 
     public String getTabIndex() {
@@ -85,15 +79,8 @@ public class ReportController implements Serializable {
     @RequestMapping(value = "/v1/sumByMonth", produces = "application/json; charset=UTF-8", method = RequestMethod.GET)
     @ResponseBody
     public String getSumByMonth(@RequestParam(value = "month") int month) {
-        LocalDate date = LocalDate.now();
-        int year = date.getYear();
-        int iMonth = date.getMonthValue() - month;
-        if (iMonth < 1) {
-            year = year - 1;
-            iMonth = 13 - month;
-        }
-        LocalDate prevMonth = LocalDate.of(year, iMonth, date.getDayOfMonth());
-        return service.findByMonthSumByWorkingHours(prevMonth.getMonth().getValue(), year);
+        YearMonth target = reportMonth(month);
+        return service.findByMonthSumByWorkingHours(target.getMonthValue(), target.getYear());
     }
 
     @RequestMapping(value = "/v1/workdaysByMonth", produces = "application/json; charset=UTF-8", method = RequestMethod.GET)
@@ -115,15 +102,8 @@ public class ReportController implements Serializable {
      */
     public String getSollWorkinghours(int month) {
         try {
-            LocalDate date = LocalDate.now();
-            int year = date.getYear();
-            int iMonth = date.getMonthValue() - month;
-            if (iMonth < 1) {
-                year = year - 1;
-                iMonth = 13 - month;
-            }
-
-            int wdi = Integer.parseInt(getWorkDaysOfMonth(year, iMonth));
+            YearMonth target = reportMonth(month);
+            int wdi = Integer.parseInt(getWorkDaysOfMonth(target.getYear(), target.getMonthValue()));
             List<Employee> employeeList = employeeService.getAllEmployee();
             int wwhours = employeeList.get(0).getWeeklyWorkinghours();
 
